@@ -221,8 +221,14 @@ function heroToday(){
  <span class="tag">${S.tag}</span><h1>${S.name}</h1><div class="sub">${S.sub}</div>
  <div class="meters">${[['Treino',r.tr],['Hábitos',r.habit]].map(([l,v])=>`<div class="meter"><div class="l">${l}</div><div class="v">${pct(v)}</div><div class="bar"><i style="width:${pct(v)}"></i></div></div>`).join('')}</div>`;
 }
+function backupWarn(){
+ if(!Object.keys(days).length)return '';
+ const last=cfg.lastBackup,dd=last?Math.floor((Date.now()-last)/864e5):null;
+ if(dd!=null&&dd<7)return '';
+ return `<div id="bkpwarn" class="card" style="margin-top:16px;border-color:var(--track);padding:12px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:180px"><b>${dd==null?'Você ainda não fez backup.':'Último backup há '+dd+' dias.'}</b><div class="small">Seus registros ficam só neste iPhone. Copie e cole numa nota.</div></div><button class="btn" id="bkp">Fazer backup agora</button></div>`;
+}
 function viewToday(){
- const r=score(cur),S=r.S,D=r.D;let h='';
+ const r=score(cur),S=r.S,D=r.D;let h=backupWarn();
  if(S.kind==='gym'){
   h+=`<section class="blk"><h2>Treino <small>${S.items.filter(i=>D.ex?.[i.id]?.done).length}/${S.items.length} feitos</small></h2><div class="card">`+
   S.items.map(i=>{const e=D.ex?.[i.id]||{};const last=lastVal(i.id,cur)||'';
@@ -343,7 +349,7 @@ function viewPlan(){
  <p><b>Sono e passos.</b> Mínimo 7h30 de sono. 55-65 mil passos na semana, piso de 5 mil nos dias sem corrida. Domingo: caminhada leve de 30-40 min.</p></div></section>
  <section class="blk"><h2>Backup</h2><div class="card" style="padding:12px 14px"><p class="small" style="margin-top:0">Copia todos os seus registros em texto (JSON), para guardar ou me mandar para análise.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="copy">Copiar meus dados</button><button class="btn ghost" id="imp">Restaurar backup</button></div>
  <div id="impbox" class="hidden" style="margin-top:10px"><label class="f">Cole aqui o texto do backup<textarea id="imptxt"></textarea></label><button class="btn" id="impgo" style="margin-top:8px">Restaurar</button></div>
- <p class="small">Os dados ficam guardados só neste iPhone. Faça uma cópia de vez em quando (cole numa nota, por exemplo).</p></div></section>`;
+ <p class="small">Os dados ficam guardados só neste iPhone. ${cfg.lastBackup?'Último backup: '+new Date(cfg.lastBackup).toLocaleDateString('pt-BR')+'.':'Nenhum backup feito ainda.'} O app avisa em Hoje quando passar de 7 dias.</p></div></section>`;
  return h;
 }
 
@@ -379,7 +385,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.t){const d=D();d[b.dataset.t]=!d[b.dataset.t];b.setAttribute('aria-pressed',d[b.dataset.t]);save(cur);return}
  if(b.id==='imp'){$('#impbox').classList.toggle('hidden');return}
  if(b.id==='impgo'){try{const o=JSON.parse($('#imptxt').value);if(!o.days)throw 0;if(o.cfg)cfg={...cfg,...o.cfg};saveCfg();for(const k in o.days){days[k]=o.days[k];queue('days/'+k,days[k])}toast('Backup restaurado');render()}catch(e){toast('Texto de backup inválido')}return}
- if(b.id==='copy'){const t=JSON.stringify({cfg,days},null,1);navigator.clipboard?.writeText(t).then(()=>toast('Copiado'),()=>toast('Não foi possível copiar'))||toast('Não foi possível copiar');return}
+ if(b.id==='copy'||b.id==='bkp'){const t=JSON.stringify({cfg,days},null,1);navigator.clipboard?.writeText(t).then(()=>{cfg.lastBackup=Date.now();saveCfg();toast('Copiado. Cole numa nota, substituindo a anterior.');const bn=$('#bkpwarn');if(bn)bn.remove()},()=>toast('Não foi possível copiar'))||toast('Não foi possível copiar');return}
 });
 let deb={};
 document.addEventListener('input',e=>{
