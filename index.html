@@ -394,6 +394,25 @@ document.addEventListener('input',e=>{
 });
 addEventListener('hashchange',render);
 
+/* ---------- dados do Atalho do iPhone via URL (?passos=2622&sono=5,57) ---------- */
+// sono aceita decimal com vírgula ou ponto (5,57), "5h 21min", "5h21", "5:21" ou só minutos ("321min").
+function parseSono(v){
+ const t=String(v||'').toLowerCase().trim();if(!t)return null;
+ let m=t.match(/^(\d+)\s*:\s*(\d{1,2})$/);if(m)return +m[1]+ +m[2]/60;
+ m=t.match(/(\d+(?:[.,]\d+)?)\s*h(?:oras?|rs?)?(?:\D{0,4}?(\d{1,2})\s*(?:m|$))?/);if(m)return parseFloat(m[1].replace(',','.'))+(m[2]?+m[2]/60:0);
+ m=t.match(/^(\d+)\s*min/);if(m)return +m[1]/60;
+ const x=parseFloat(t.replace(',','.'));return isFinite(x)?x:null;
+}
+function importFromUrl(){
+ const q=new URLSearchParams(location.search);if(!q.has('passos')&&!q.has('sono'))return;
+ const hoje=todayStr();const d=(days[hoje]=days[hoje]||{});const got=[];
+ if(q.has('passos')){const p=parseFloat(String(q.get('passos')).replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));if(isFinite(p)&&p>=0){d.passos=String(Math.round(p));got.push('passos')}}
+ if(q.has('sono')){const h=parseSono(q.get('sono'));if(h!=null&&h>=0&&h<24){d.sono=String(Math.round(h*100)/100).replace('.',',');got.push('sono')}}
+ window.history.replaceState({},document.title,window.location.pathname);
+ if(!got.length)return;
+ save(hoje);cur=hoje;render();toast('Dados sincronizados com o Apple Saúde!');
+}
+
 /* ---------- carregar ---------- */
 async function boot(){
  render();
@@ -408,6 +427,7 @@ async function boot(){
  clearTimeout(to);
  if(!cfg.start){cfg.start=monday(todayStr())<'2027-01-04'?'2027-01-04':monday(todayStr())}
  ready=true;render();
+ importFromUrl();
 }
 addEventListener('claude:export',e=>{const rows=Object.keys(days).sort().map(d=>{const r=score(d);return {Data:d,Previsto:r.S.name,Treino:pct(r.tr),Sono:days[d].sono||'',Passos:days[d].passos||'',Peso:days[d].peso||'',Nota:days[d].nota||''}});e.detail?.setRows?.('#main',rows)});
 boot();
