@@ -129,6 +129,11 @@ svg.chart{width:100%;height:220px;display:block}
 .anim .dp,.anim .da{display:inline-block;width:10px;height:10px;border-radius:3px;background:#ff6a3d;margin-right:6px;vertical-align:-1px}
 .anim .dp{box-shadow:0 0 0 1.5px #5ab8ff}.anim .da{opacity:.42}
 .mv{background:none;border:0;color:var(--trackd);font-weight:700;font-size:14px;padding:6px 0;min-height:32px;text-decoration:underline}
+.anim .gifimg{width:100%;border-radius:10px;display:block;background:#fff}
+.anim .gifctl{flex-basis:100%;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.anim .gifctl label,.anim .gifctl button{font-size:13px;font-weight:700;color:#cfd2d8;border:1px solid #3b3f48;border-radius:10px;padding:8px 12px;min-height:40px;background:none;cursor:pointer;display:inline-flex;align-items:center}
+.anim .gifctl input{position:absolute;width:1px;height:1px;opacity:0}
+.anim.hidden{display:none}
 </style>
 </head>
 <body>
@@ -262,7 +267,7 @@ window.PVAnim=(()=>{
  }
  const live=new Set();let raf=0,t0=performance.now();
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
- function tick(now){for(const el of live){if(!el.isConnected){live.delete(el);continue}el.querySelector('.fig').innerHTML=figure(el.dataset.anim,pose(el.dataset.anim,(now-t0)/1000))}raf=live.size&&!still?requestAnimationFrame(tick):0}
+ function tick(now){for(const el of live){const fg=el.isConnected&&el.querySelector('.fig');if(!fg){live.delete(el);continue}fg.innerHTML=figure(el.dataset.anim,pose(el.dataset.anim,(now-t0)/1000))}raf=live.size&&!still?requestAnimationFrame(tick):0}
  function mount(el){const id=el.dataset.anim;if(!A[id])return;
   el.innerHTML=`<div class="mov"><svg viewBox="0 0 100 100" role="img" aria-label="Animação do movimento">${A[id].s}<g class="fig">${figure(id,A[id].p[still?1:0])}</g></svg>${A[id].cue?`<div class="cue">${A[id].cue}</div>`:''}</div>${muscles(id)}`;
   live.add(el);if(!raf&&!still)raf=requestAnimationFrame(tick)}
@@ -523,7 +528,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button,tr[data-go]');if(!b)return;
  const r=route();const D=()=>(days[cur]=days[cur]||{});
  if(b.id==='prev'||b.id==='next'){cur=add(cur,(b.id==='prev'?-1:1)*(r==='semana'?7:1));render();return}
- if(b.dataset.mv){const el=$('#an-'+b.dataset.mv);if(!el)return;const open=el.classList.toggle('hidden')===false;if(open)PVAnim.mount(el);else PVAnim.unmount(el);b.textContent=open?'Esconder':'Ver movimento e músculos';b.setAttribute('aria-expanded',open);return}
+ if(b.dataset.mv){const el=$('#an-'+b.dataset.mv);if(!el)return;const open=el.classList.toggle('hidden')===false;if(open){PVAnim.mount(el);attachGif(el,b.dataset.mv)}else PVAnim.unmount(el);b.textContent=open?'Esconder':'Ver movimento e músculos';b.setAttribute('aria-expanded',open);return}
+ if(b.dataset.gifdel){const id=b.dataset.gifdel;GIF.del(id).then(()=>{const el=$('#an-'+id);if(el){PVAnim.mount(el);attachGif(el,id)}toast('GIF removido')}).catch(()=>{});return}
  if(b.id==='tod'){cur=todayStr();render();return}
  if(b.dataset.go){cur=b.dataset.go;location.hash='hoje';return}
  if(!ready)return;
@@ -567,6 +573,25 @@ function importFromUrl(){
  if(!got.length)return;
  save(hoje);cur=hoje;render();toast('Dados sincronizados com o Apple Saúde!');
 }
+
+/* ---------- GIF próprio por exercício (guardado só neste aparelho, no IndexedDB) ---------- */
+const GIF=(()=>{let dbp=null;
+ const open=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('pv-gifs',1);r.onupgradeneeded=()=>r.result.createObjectStore('g');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('g',mode),q=fn(t.objectStore('g'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+ return {get:id=>tx('readonly',s=>s.get(id)),put:(id,b)=>tx('readwrite',s=>s.put(b,id)),del:id=>tx('readwrite',s=>s.delete(id))};
+})();
+const gifUrls={};
+async function attachGif(el,id){
+ let blob=null;try{blob=await GIF.get(id)}catch(e){}
+ if(!el.isConnected)return;
+ const mov=el.querySelector('.mov');
+ if(blob&&mov){if(gifUrls[id])URL.revokeObjectURL(gifUrls[id]);gifUrls[id]=URL.createObjectURL(blob);mov.innerHTML=`<img class="gifimg" alt="Seu GIF do exercício" src="${gifUrls[id]}">`}
+ let c=el.querySelector('.gifctl');if(!c){c=document.createElement('div');c.className='gifctl';el.appendChild(c)}
+ c.innerHTML=`<label>${blob?'Trocar GIF':'Usar meu GIF'}<input type="file" accept="image/gif,image/webp,image/png,image/jpeg" data-gif="${id}"></label>${blob?`<button data-gifdel="${id}">Voltar à animação</button>`:''}`;
+}
+document.addEventListener('change',async e=>{const id=e.target.dataset?.gif,f=e.target.files?.[0];if(!id||!f)return;
+ if(f.size>8e6){toast('Arquivo grande demais (máx. 8 MB)');return}
+ try{await GIF.put(id,f);const el=$('#an-'+id);if(el){PVAnim.mount(el);attachGif(el,id)}toast('GIF salvo neste aparelho')}catch(err){toast('Não consegui salvar o GIF aqui')}});
 
 /* ---------- carregar ---------- */
 async function boot(){
