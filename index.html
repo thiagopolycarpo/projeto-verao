@@ -107,16 +107,27 @@ svg.chart{width:100%;height:220px;display:block}
 #msg.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:420px){.ex{grid-template-columns:44px minmax(0,1fr)}.ex input{grid-column:2}.ladder{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.anim{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;background:var(--sand);border-radius:12px;padding:8px 8px 4px}
-.anim svg{width:min(240px,100%);height:auto;display:block}
-.anim line{stroke:var(--ink);stroke-width:3.4;stroke-linecap:round}
+.anim{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:#15171b;border-radius:14px;padding:10px;--ink:#e9e9ea;--mute:#6f747e;color:#cfd2d8}
+.anim .mov{flex:1 1 150px;max-width:220px}
+.anim svg{width:100%;height:auto;display:block}
+.anim line{stroke:var(--ink);stroke-width:3.6;stroke-linecap:round}
 .anim .hd{fill:var(--ink)}
-.anim .back line{stroke:var(--mute)}
+.anim .back line{stroke:#8d929b}
 .anim .pr{stroke:var(--mute);stroke-width:1.6;fill:none}
 .anim .pr.b{stroke-width:3}
 .anim .pr.f{fill:var(--mute)}
-.anim .db{stroke:var(--track);stroke-width:5}
+.anim .db{stroke:#9aa0aa;stroke-width:5}
 .anim .cb{stroke:var(--mute);stroke-width:1}
+.anim .cue{font-size:13px;text-align:center;color:#aeb3bb}
+.anim .mus{flex:1 1 150px;max-width:220px}
+.anim .sk{fill:#2b2e35}
+.anim .m0{fill:#3b3f48}
+.anim .mp{fill:#ff6a3d;stroke:#5ab8ff;stroke-width:.9}
+.anim .ma{fill:#ff6a3d;opacity:.42}
+.anim .vt{font-size:5px;fill:#8d929b;text-anchor:middle}
+.anim .ml{font-size:13px;line-height:1.5;margin-top:4px}
+.anim .dp,.anim .da{display:inline-block;width:10px;height:10px;border-radius:3px;background:#ff6a3d;margin-right:6px;vertical-align:-1px}
+.anim .dp{box-shadow:0 0 0 1.5px #5ab8ff}.anim .da{opacity:.42}
 .mv{background:none;border:0;color:var(--trackd);font-weight:700;font-size:14px;padding:6px 0;min-height:32px;text-decoration:underline}
 </style>
 </head>
@@ -200,6 +211,29 @@ window.PVAnim=(()=>{
             {H:[45,27],N:[50,34],Q:[49,60],K:[64,52],F:[64,68],E:[58,22],M:[57,10]}],
          s:BAR(10),d:[1.2,1.4]}
  };
+
+ // Músculos: principal (p) e auxiliar (a) de cada exercício.
+ const NM={peito:'Peito',ombro:'Ombros',biceps:'Bíceps',triceps:'Tríceps',antebraco:'Antebraço',abd:'Abdômen',obliquo:'Oblíquos',quad:'Quadríceps',trap:'Trapézio',dorsal:'Dorsais',lombar:'Lombar',gluteo:'Glúteos',post:'Posterior de coxa',pant:'Panturrilha'};
+ const MU={hack:{p:['quad','gluteo'],a:['post']},leg:{p:['quad','gluteo'],a:['post','pant']},stiff:{p:['post','gluteo'],a:['lombar']},
+  flex:{p:['post'],a:['pant']},pelv:{p:['gluteo'],a:['post']},pant:{p:['pant'],a:[]},
+  flexao:{p:['peito','triceps'],a:['ombro','abd']},paral:{p:['peito','triceps'],a:['ombro']},dev:{p:['ombro'],a:['triceps','trap']},
+  lat:{p:['ombro'],a:['trap']},tri:{p:['triceps'],a:[]},core3:{p:['abd'],a:['obliquo']},
+  barra:{p:['dorsal'],a:['biceps','trap','antebraco']},neg:{p:['dorsal'],a:['biceps','antebraco']},chin:{p:['biceps','dorsal'],a:['antebraco']},
+  pux:{p:['dorsal'],a:['biceps']},austr:{p:['dorsal','trap'],a:['biceps','ombro']},mart:{p:['biceps','antebraco'],a:[]},core5:{p:['abd'],a:['obliquo','antebraco']}};
+ // Formas: [músculo, vista(f=frente,c=costas), tipo, ...]. "e"=elipse espelhada (dx,dy,rx,ry); "c"=elipse central (dy,rx,ry); "r"=retângulo central (y,w,h).
+ const SH=[['ombro','f','e',14,23,4.2,5],['peito','f','e',6.6,29,6.6,5],['biceps','f','e',17,35,2.8,7],['antebraco','f','e',19.6,55,2.5,8],
+  ['abd','f','r',35,10,22],['obliquo','f','e',10.5,47,2.4,8],['quad','f','e',7,82,4.6,14],['pant','f','e',6.5,108,2.6,7],
+  ['trap','c','c',25,8,6],['ombro','c','e',14,23,4.2,5],['dorsal','c','e',9,40,5,10],['lombar','c','r',51,9,9],['triceps','c','e',17,35,2.8,7],
+  ['antebraco','c','e',19.6,55,2.5,8],['gluteo','c','e',5.6,69,5.6,5.2],['post','c','e',7,86,4.4,12],['pant','c','e',7,108,3.6,8]];
+ function body(cx){return `<circle cx="${cx}" cy="10" r="6" class="sk"/><path class="sk" d="M${cx-4} 15h8v4h-8z M${cx-15} 19 Q${cx} 16 ${cx+15} 19 L${cx+12} 44 L${cx+10} 60 L${cx+12} 68 L${cx-12} 68 L${cx-10} 60 L${cx-12} 44Z"/>
+  ${[-1,1].map(s=>`<path class="sk" d="M${cx+s*13} 19 L${cx+s*20} 22 L${cx+s*21} 46 L${cx+s*23} 66 L${cx+s*18} 66 L${cx+s*16} 46 L${cx+s*13} 30Z"/><path class="sk" d="M${cx+s*1} 66 L${cx+s*12} 66 L${cx+s*11} 98 L${cx+s*10} 124 L${cx+s*4} 124 L${cx+s*3} 98Z"/>`).join('')}`}
+ function muscles(id){const m=MU[id];if(!m)return '';
+  const cls=k=>m.p.includes(k)?'mp':m.a.includes(k)?'ma':'m0';
+  const draw=(view,cx)=>SH.filter(x=>x[1]===view).map(([k,,t,...v])=>t==='e'?[-1,1].map(s=>`<ellipse cx="${cx+s*v[0]}" cy="${v[1]}" rx="${v[2]}" ry="${v[3]}" class="${cls(k)}"/>`).join(''):t==='c'?`<ellipse cx="${cx}" cy="${v[0]}" rx="${v[1]}" ry="${v[2]}" class="${cls(k)}"/>`:`<rect x="${cx-v[1]/2}" y="${v[0]}" width="${v[1]}" height="${v[2]}" rx="2.5" class="${cls(k)}"/>`).join('');
+  const lab=a=>a.map(k=>NM[k]).join(', ');
+  return `<div class="mus"><svg viewBox="0 0 120 130" role="img" aria-label="Músculos: ${lab(m.p)}">${body(30)}${draw('f',30)}${body(90)}${draw('c',90)}<text x="30" y="129.5" class="vt">frente</text><text x="90" y="129.5" class="vt">costas</text></svg>
+  <div class="ml"><span class="dp"></span>${lab(m.p)}${m.a.length?`<br><span class="da"></span>${lab(m.a)}`:''}</div></div>`;
+ }
  const ease=t=>.5-.5*Math.cos(Math.PI*t);
  const mix=(a,b,t)=>{const o={};for(const k in a)o[k]=b[k]?[a[k][0]+(b[k][0]-a[k][0])*t,a[k][1]+(b[k][1]-a[k][1])*t]:a[k];return o};
  const L=(a,b,c)=>a&&b?`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"${c?` class="${c}"`:''}/>`:'';
@@ -230,7 +264,7 @@ window.PVAnim=(()=>{
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function tick(now){for(const el of live){if(!el.isConnected){live.delete(el);continue}el.querySelector('.fig').innerHTML=figure(el.dataset.anim,pose(el.dataset.anim,(now-t0)/1000))}raf=live.size&&!still?requestAnimationFrame(tick):0}
  function mount(el){const id=el.dataset.anim;if(!A[id])return;
-  el.innerHTML=`<svg viewBox="0 0 100 100" role="img" aria-label="Animação do movimento">${A[id].s}<g class="fig">${figure(id,A[id].p[still?1:0])}</g></svg>${A[id].cue?`<div class="small">${A[id].cue}</div>`:''}`;
+  el.innerHTML=`<div class="mov"><svg viewBox="0 0 100 100" role="img" aria-label="Animação do movimento">${A[id].s}<g class="fig">${figure(id,A[id].p[still?1:0])}</g></svg>${A[id].cue?`<div class="cue">${A[id].cue}</div>`:''}</div>${muscles(id)}`;
   live.add(el);if(!raf&&!still)raf=requestAnimationFrame(tick)}
  function unmount(el){live.delete(el);el.innerHTML=''}
  return {has:id=>!!A[id],mount,unmount};
@@ -347,7 +381,7 @@ function viewToday(){
   h+=`<section class="blk"><h2>Treino <small>${S.items.filter(i=>D.ex?.[i.id]?.done).length}/${S.items.length} feitos</small></h2><div class="card">`+
   S.items.map(i=>{const e=D.ex?.[i.id]||{};const last=lastVal(i.id,cur)||'';
    return `<div class="ex${e.done?' done':''}"><button class="ck" data-ex="${i.id}" aria-pressed="${!!e.done}" aria-label="Marcar ${esc(i.n)}">${CHECK}</button>
-   <div><div class="n">${esc(i.n)}</div><div class="p">${esc(i.p)}</div>${i.note?`<div class="note">${esc(i.note)}</div>`:''}${window.PVAnim?.has(i.id)?`<button class="mv" data-mv="${i.id}" aria-expanded="false">Ver movimento</button>`:''}</div>
+   <div><div class="n">${esc(i.n)}</div><div class="p">${esc(i.p)}</div>${i.note?`<div class="note">${esc(i.note)}</div>`:''}${window.PVAnim?.has(i.id)?`<button class="mv" data-mv="${i.id}" aria-expanded="false">Ver movimento e músculos</button>`:''}</div>
    <input id="v-${i.id}" data-exv="${i.id}" value="${esc(e.v||'')}" placeholder="${esc(last?'últ. '+last:'feito')}" aria-label="O que fez em ${esc(i.n)}"><div class="anim hidden" id="an-${i.id}" data-anim="${i.id}"></div></div>`}).join('')+
   `</div><p class="small">No campo de cada exercício, anote carga ou reps feitas (ex.: 4×8 60kg). O último valor aparece como dica.</p></section>`;
  }else if(S.kind==='run'){
@@ -489,7 +523,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button,tr[data-go]');if(!b)return;
  const r=route();const D=()=>(days[cur]=days[cur]||{});
  if(b.id==='prev'||b.id==='next'){cur=add(cur,(b.id==='prev'?-1:1)*(r==='semana'?7:1));render();return}
- if(b.dataset.mv){const el=$('#an-'+b.dataset.mv);if(!el)return;const open=el.classList.toggle('hidden')===false;if(open)PVAnim.mount(el);else PVAnim.unmount(el);b.textContent=open?'Esconder movimento':'Ver movimento';b.setAttribute('aria-expanded',open);return}
+ if(b.dataset.mv){const el=$('#an-'+b.dataset.mv);if(!el)return;const open=el.classList.toggle('hidden')===false;if(open)PVAnim.mount(el);else PVAnim.unmount(el);b.textContent=open?'Esconder':'Ver movimento e músculos';b.setAttribute('aria-expanded',open);return}
  if(b.id==='tod'){cur=todayStr();render();return}
  if(b.dataset.go){cur=b.dataset.go;location.hash='hoje';return}
  if(!ready)return;
