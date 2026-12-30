@@ -328,6 +328,7 @@ const fmtD=s=>{const d=parse(s);return d.getDate()+' '+MES[d.getMonth()]};
 function weekOf(s){if(!cfg.start)return 0;return Math.floor((parse(monday(s))-parse(monday(cfg.start)))/6048e5)}
 const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:null};
 const day=s=>days[s]||{};
+function hm(h){if(h==null||!isFinite(h))return '–';let H=Math.floor(h),M=Math.round((h-H)*60);if(M===60){H++;M=0}return H+'h'+String(M).padStart(2,'0')}
 function pace(sec){if(!sec||!isFinite(sec))return '–';sec=Math.round(sec);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 
 /* ---------- cálculo previsto x feito ---------- */
@@ -430,12 +431,12 @@ function viewWeek(){
  <div class="tile"><div class="l">Corrida</div><div class="v">${W.kmDone.toFixed(1).replace('.',',')} km</div><div class="s">previsto ${W.kmPlan} km</div></div>
  <div class="tile"><div class="l">Treinos de força</div><div class="v">${W.gymDone}/3</div><div class="s">conta quando 80% foi feito</div></div>
  <div class="tile"><div class="l">Passos</div><div class="v">${(W.steps/1000).toFixed(1).replace('.',',')} mil</div><div class="s">meta 55-65 mil</div></div>
- <div class="tile"><div class="l">Sono médio</div><div class="v">${W.sono!=null?W.sono.toFixed(1).replace('.',',')+' h':'–'}</div><div class="s">mínimo 7h30</div></div>
+ <div class="tile"><div class="l">Sono médio</div><div class="v">${W.sono!=null?hm(W.sono):'–'}</div><div class="s">mínimo 7h30</div></div>
  <div class="tile"><div class="l">Peso médio</div><div class="v">${W.peso!=null?W.peso.toFixed(1).replace('.',','):'–'}</div><div class="s">${dp!=null?(dp<=0?'':'+')+dp.toFixed(1).replace('.',',')+' kg vs semana anterior':'kg'}</div></div></div>
  <section class="blk"><h2>Dia a dia <small>adesão da semana ${pct(W.adh)}</small></h2><div class="card"><table><thead><tr><th>Dia</th><th>Previsto</th><th>Treino</th><th>Sono</th></tr></thead><tbody>`+
  W.ds.map((d,i)=>{const r=W.rs[i];const fut=d>t;
   const trTxt=r.S.kind==='run'?(r.km?r.km+' km':fut?'':'—'):(fut&&!r.tr?'':pct(r.tr));
-  return `<tr class="${d===t?'cur':''}" data-go="${d}" style="cursor:pointer"><td><b>${DOW[i===6?0:i+1]}</b> <span class="small">${fmtD(d)}</span></td><td>${r.S.name}${r.S.kind==='run'?` <span class="small">${r.S.km[0]===r.S.km[1]?r.S.km[0]:r.S.km.join('-')} km</span>`:''}</td><td class="${r.tr>=.8?'good':fut?'':'warn'}">${trTxt}</td><td>${r.sono!=null?String(r.sono).replace('.',',')+' h':fut?'':'—'}</td></tr>`}).join('')+
+  return `<tr class="${d===t?'cur':''}" data-go="${d}" style="cursor:pointer"><td><b>${DOW[i===6?0:i+1]}</b> <span class="small">${fmtD(d)}</span></td><td>${r.S.name}${r.S.kind==='run'?` <span class="small">${r.S.km[0]===r.S.km[1]?r.S.km[0]:r.S.km.join('-')} km</span>`:''}</td><td class="${r.tr>=.8?'good':fut?'':'warn'}">${trTxt}</td><td>${r.sono!=null?hm(r.sono):fut?'':'—'}</td></tr>`}).join('')+
  `</tbody></table></div><p class="small">Toque num dia para abrir e registrar.</p></section>`;
  return h;
 }
@@ -585,7 +586,7 @@ async function boot(){
  ready=true;render();
  importFromUrl();
 }
-addEventListener('claude:export',e=>{const rows=Object.keys(days).sort().map(d=>{const r=score(d);return {Data:d,Previsto:r.S.name,Treino:pct(r.tr),Sono:days[d].sono||'',Passos:days[d].passos||'',Peso:days[d].peso||'',Nota:days[d].nota||''}});e.detail?.setRows?.('#main',rows)});
+addEventListener('claude:export',e=>{const rows=Object.keys(days).sort().map(d=>{const r=score(d);return {Data:d,Previsto:r.S.name,Treino:pct(r.tr),Sono:num(days[d].sono)!=null?hm(num(days[d].sono)):'',Passos:days[d].passos||'',Peso:days[d].peso||'',Nota:days[d].nota||''}});e.detail?.setRows?.('#main',rows)});
 boot();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage?.persist?.()}catch(e){}
